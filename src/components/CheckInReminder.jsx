@@ -12,8 +12,8 @@ function distanceMeters(lat1, lng1, lat2, lng2) {
   const toRad = (deg) => deg * Math.PI / 180;
   const dLat = toRad(lat2 - lat1);
   const dLng = toRad(lng2 - lng1);
-  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng/2)**2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 export default function CheckInReminder() {
@@ -31,6 +31,7 @@ export default function CheckInReminder() {
   // page click, but a fresh visit/reload is a fair time to ask again.
   useEffect(() => {
     if (!user) return;
+    if (window.location.pathname === '/checkin') return; // the check-in page handles it
     const dismissedKey = `checkin_reminder_dismissed_${user.id}`;
     if (sessionStorage.getItem(dismissedKey)) return;
 
@@ -46,8 +47,8 @@ export default function CheckInReminder() {
         const match = data.find(r => {
           const ev = r.events;
           if (!ev?.event_date || !ev?.venue_lat || !ev?.venue_lng) return false;
-          const start = new Date(ev.event_date); start.setHours(0,0,0,0);
-          const end = new Date(ev.event_end_date || ev.event_date); end.setHours(23,59,59,999);
+          const start = new Date(ev.event_date); start.setHours(0, 0, 0, 0);
+          const end = new Date(ev.event_end_date || ev.event_date); end.setHours(23, 59, 59, 999);
           return today >= start && today <= end;
         });
         if (match) setDueRsvp(match);
@@ -103,34 +104,34 @@ export default function CheckInReminder() {
   if (!dueRsvp) return null;
 
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(10,20,40,0.55)',zIndex:3000,display:'flex',alignItems:'center',justifyContent:'center',padding:'16px'}}
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,20,40,0.55)', zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
       onClick={() => stage === 'prompt' && dismiss()}>
-      <div onClick={e=>e.stopPropagation()} style={{
-        background:'#fff', borderRadius:'16px', maxWidth:'420px', width:'100%',
-        padding:'28px 26px', boxShadow:'0 20px 60px rgba(0,0,0,0.3)', position:'relative',
+      <div onClick={e => e.stopPropagation()} style={{
+        background: '#fff', borderRadius: '16px', maxWidth: '420px', width: '100%',
+        padding: '28px 26px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)', position: 'relative',
       }}>
         {stage !== 'locating' && !confirming && (
-          <button onClick={dismiss} style={{position:'absolute',top:'16px',right:'16px',background:'none',border:'none',fontSize:'18px',color:'var(--text-light)',cursor:'pointer'}}>
+          <button onClick={dismiss} style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', fontSize: '18px', color: 'var(--text-light)', cursor: 'pointer' }}>
             <i className="fa-solid fa-xmark"></i>
           </button>
         )}
 
         {stage === 'prompt' && (
           <>
-            <div style={{width:'52px',height:'52px',borderRadius:'50%',background:'var(--orange)',display:'flex',alignItems:'center',justifyContent:'center',marginBottom:'16px',fontSize:'22px',color:'#fff'}}>
+            <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px', fontSize: '22px', color: '#fff' }}>
               <i className="fa-solid fa-calendar-check"></i>
             </div>
-            <div style={{fontSize:'18px',fontWeight:800,color:'var(--blue)',marginBottom:'6px'}}>You're registered for today's event!</div>
-            <p style={{fontSize:'13.5px',color:'var(--text-muted)',marginBottom:'22px',lineHeight:1.6}}>
+            <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--blue)', marginBottom: '6px' }}>You're registered for today's event!</div>
+            <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', marginBottom: '22px', lineHeight: 1.6 }}>
               <strong>{dueRsvp.events?.title || dueRsvp.event_name}</strong> is happening today. Check in now to confirm your attendance.
             </p>
-            <div style={{display:'flex',gap:'10px'}}>
+            <div style={{ display: 'flex', gap: '10px' }}>
               <button onClick={verifyLocation}
-                style={{flex:1,background:'var(--orange)',color:'#fff',border:'none',borderRadius:'8px',padding:'12px',fontWeight:700,fontSize:'14px',cursor:'pointer'}}>
+                style={{ flex: 1, background: 'var(--orange)', color: '#fff', border: 'none', borderRadius: '8px', padding: '12px', fontWeight: 700, fontSize: '14px', cursor: 'pointer' }}>
                 <i className="fa-solid fa-location-dot"></i> Check In Now
               </button>
               <button onClick={dismiss}
-                style={{background:'transparent',border:'1px solid var(--border)',borderRadius:'8px',padding:'12px 16px',fontWeight:600,fontSize:'14px',color:'var(--text-muted)',cursor:'pointer'}}>
+                style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '8px', padding: '12px 16px', fontWeight: 600, fontSize: '14px', color: 'var(--text-muted)', cursor: 'pointer' }}>
                 Maybe Later
               </button>
             </div>
@@ -138,17 +139,17 @@ export default function CheckInReminder() {
         )}
 
         {stage === 'locating' && (
-          <div style={{textAlign:'center',padding:'24px 0'}}>
-            <i className="fa-solid fa-spinner fa-spin" style={{fontSize:'26px',color:'var(--orange)',display:'block',marginBottom:'14px'}}></i>
+          <div style={{ textAlign: 'center', padding: '24px 0' }}>
+            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '26px', color: 'var(--orange)', display: 'block', marginBottom: '14px' }}></i>
             Getting your location…
           </div>
         )}
 
         {stage === 'error' && (
-          <div style={{textAlign:'center',padding:'10px 0'}}>
-            <i className="fa-solid fa-triangle-exclamation" style={{fontSize:'26px',color:'#DC2626',display:'block',marginBottom:'12px'}}></i>
-            <p style={{fontSize:'13px',color:'var(--text-muted)',marginBottom:'18px'}}>{errorMsg}</p>
-            <button onClick={verifyLocation} style={{background:'var(--blue)',color:'#fff',border:'none',borderRadius:'8px',padding:'10px 18px',fontWeight:700,cursor:'pointer'}}>
+          <div style={{ textAlign: 'center', padding: '10px 0' }}>
+            <i className="fa-solid fa-triangle-exclamation" style={{ fontSize: '26px', color: '#DC2626', display: 'block', marginBottom: '12px' }}></i>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '18px' }}>{errorMsg}</p>
+            <button onClick={verifyLocation} style={{ background: 'var(--blue)', color: '#fff', border: 'none', borderRadius: '8px', padding: '10px 18px', fontWeight: 700, cursor: 'pointer' }}>
               <i className="fa-solid fa-rotate-right"></i> Try Again
             </button>
           </div>
@@ -157,36 +158,36 @@ export default function CheckInReminder() {
         {(stage === 'ok' || stage === 'too_far') && checkinResult && (
           <>
             {stage === 'ok' ? (
-              <div style={{background:'var(--green-pale)',border:'1px solid #9ADDC3',borderRadius:'10px',padding:'14px 16px',marginBottom:'18px',display:'flex',alignItems:'center',gap:'10px'}}>
-                <i className="fa-solid fa-circle-check" style={{color:'var(--green)',fontSize:'20px'}}></i>
+              <div style={{ background: 'var(--green-pale)', border: '1px solid #9ADDC3', borderRadius: '10px', padding: '14px 16px', marginBottom: '18px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <i className="fa-solid fa-circle-check" style={{ color: 'var(--green)', fontSize: '20px' }}></i>
                 <div>
-                  <div style={{fontSize:'13.5px',fontWeight:700,color:'#166534'}}>You're at the venue!</div>
-                  <div style={{fontSize:'11.5px',color:'#166534'}}>{Math.round(checkinResult.distance)}m from the venue — within range.</div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#166534' }}>You're at the venue!</div>
+                  <div style={{ fontSize: '11.5px', color: '#166534' }}>{Math.round(checkinResult.distance)}m from the venue — within range.</div>
                 </div>
               </div>
             ) : (
-              <div style={{background:'#FEF3E2',border:'1px solid #F5C98E',borderRadius:'10px',padding:'14px 16px',marginBottom:'18px',display:'flex',alignItems:'center',gap:'10px'}}>
-                <i className="fa-solid fa-triangle-exclamation" style={{color:'var(--orange)',fontSize:'20px'}}></i>
+              <div style={{ background: '#FEF3E2', border: '1px solid #F5C98E', borderRadius: '10px', padding: '14px 16px', marginBottom: '18px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <i className="fa-solid fa-triangle-exclamation" style={{ color: 'var(--orange)', fontSize: '20px' }}></i>
                 <div>
-                  <div style={{fontSize:'13.5px',fontWeight:700,color:'#92400E'}}>Too far from the venue</div>
-                  <div style={{fontSize:'11.5px',color:'#92400E'}}>About {Math.round(checkinResult.distance)}m away — need to be within {checkinResult.radius}m.</div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#92400E' }}>Too far from the venue</div>
+                  <div style={{ fontSize: '11.5px', color: '#92400E' }}>About {Math.round(checkinResult.distance)}m away — need to be within {checkinResult.radius}m.</div>
                 </div>
               </div>
             )}
-            <div style={{display:'flex',gap:'10px'}}>
+            <div style={{ display: 'flex', gap: '10px' }}>
               {stage === 'ok' ? (
                 <button onClick={confirmCheckIn} disabled={confirming}
-                  style={{flex:1,background:'var(--orange)',color:'#fff',border:'none',borderRadius:'8px',padding:'12px',fontWeight:700,fontSize:'14px',cursor:'pointer'}}>
+                  style={{ flex: 1, background: 'var(--orange)', color: '#fff', border: 'none', borderRadius: '8px', padding: '12px', fontWeight: 700, fontSize: '14px', cursor: 'pointer' }}>
                   {confirming ? <><i className="fa-solid fa-spinner fa-spin"></i> Checking in…</> : <><i className="fa-solid fa-check"></i> Confirm Check-In</>}
                 </button>
               ) : (
                 <button onClick={verifyLocation}
-                  style={{flex:1,background:'var(--blue)',color:'#fff',border:'none',borderRadius:'8px',padding:'12px',fontWeight:700,fontSize:'14px',cursor:'pointer'}}>
+                  style={{ flex: 1, background: 'var(--blue)', color: '#fff', border: 'none', borderRadius: '8px', padding: '12px', fontWeight: 700, fontSize: '14px', cursor: 'pointer' }}>
                   <i className="fa-solid fa-rotate-right"></i> Refresh Location
                 </button>
               )}
               <button onClick={dismiss} disabled={confirming}
-                style={{background:'transparent',border:'1px solid var(--border)',borderRadius:'8px',padding:'12px 16px',fontWeight:600,fontSize:'14px',color:'var(--text-muted)',cursor:'pointer'}}>
+                style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '8px', padding: '12px 16px', fontWeight: 600, fontSize: '14px', color: 'var(--text-muted)', cursor: 'pointer' }}>
                 Later
               </button>
             </div>

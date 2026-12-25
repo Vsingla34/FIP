@@ -1,4 +1,3 @@
-
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { memo } from 'react';
 import { AppProvider } from './context/AppContext.jsx';
@@ -13,6 +12,7 @@ import Footer from './components/Footer.jsx';
 import Toast from './components/Toast.jsx';
 import Modals from './components/Modals.jsx';
 import PromoPopup from './components/PromoPopup.jsx';
+import CheckInPage from './pages/CheckInPage.jsx';
 import CheckInReminder from './components/CheckInReminder.jsx';
 import PushPrompt from './components/PushPrompt.jsx';
 
@@ -80,6 +80,7 @@ function AppContent() {
         <Route path="/webinars" element={<WebinarsPage />} />
         <Route path="/jobs" element={<JobsPage />} />
         <Route path="/member/:slug" element={<MemberProfilePage />} />
+        <Route path="/checkin" element={<CheckInPage />} />
         <Route path="/event-update" element={<EventUpdatePage />} />
 
         {/* ── Auth-protected ── */}

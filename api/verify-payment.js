@@ -26,7 +26,7 @@ function getTransporter() {
 
 /* ── Email templates ── */
 function membershipEmailHTML({ name, plan, amount, gst, total, validFrom, validUntil, paymentId, orderId, memberId, profession, city }) {
-  const formatDate = (d) => new Date(d).toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' });
+  const formatDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   const firstName = name.split(' ')[0];
   return `
 <!DOCTYPE html>
@@ -290,8 +290,8 @@ async function sendPaymentEmail({ profile, payment, validFrom, validUntil, membe
 
   try {
     await transporter.sendMail({
-      from:    `"FIP — Federation of Indian Professionals" <${process.env.GMAIL_USER}>`,
-      to:      email,
+      from: `"FIP — Federation of Indian Professionals" <${process.env.GMAIL_USER}>`,
+      to: email,
       subject,
       html,
     });
@@ -367,7 +367,7 @@ async function handleAdminManualEnroll(req, res) {
   if (!purchaseType || !['event', 'course'].includes(purchaseType))
     return res.status(400).json({ error: 'purchaseType must be "event" or "course"' });
   if (!itemId) return res.status(400).json({ error: 'itemId is required' });
-  if (!name)   return res.status(400).json({ error: 'Full name is required' });
+  if (!name) return res.status(400).json({ error: 'Full name is required' });
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))
     return res.status(400).json({ error: 'A valid email is required' });
 
@@ -417,9 +417,11 @@ async function handleAdminManualEnroll(req, res) {
         });
       } catch (e) { console.warn('Welcome email failed:', e.message); }
 
-      await logSync({ payment_id: null, source: 'admin_manual', event: 'event.manual_enroll',
+      await logSync({
+        payment_id: null, source: 'admin_manual', event: 'event.manual_enroll',
         old_status: null, new_status: 'confirmed',
-        detail: { event: event.title, email: cleanEmail, isNewAccount, by: auth.adminId } });
+        detail: { event: event.title, email: cleanEmail, isNewAccount, by: auth.adminId }
+      });
 
       return res.status(200).json({ success: true, userId, isNewAccount });
     }
@@ -456,9 +458,11 @@ async function handleAdminManualEnroll(req, res) {
       });
     } catch (e) { console.warn('Welcome email failed:', e.message); }
 
-    await logSync({ payment_id: null, source: 'admin_manual', event: 'course.manual_enroll',
+    await logSync({
+      payment_id: null, source: 'admin_manual', event: 'course.manual_enroll',
       old_status: null, new_status: 'registered',
-      detail: { course: course.title, email: cleanEmail, isNewAccount, by: auth.adminId } });
+      detail: { course: course.title, email: cleanEmail, isNewAccount, by: auth.adminId }
+    });
 
     return res.status(200).json({ success: true, userId, isNewAccount });
 
@@ -485,15 +489,15 @@ async function handleRefund(req, res) {
     .select('id,razorpay_payment_id,total_amount,amount_refunded,status,refund_status,item_name,item_ref_id,purchase_type,user_id')
     .eq('id', paymentId).maybeSingle();
 
-  if (!pay)                          return res.status(404).json({ error: 'Payment not found' });
-  if (!pay.razorpay_payment_id)      return res.status(400).json({ error: 'No Razorpay payment id — nothing was captured' });
-  if (pay.status === 'refunded')     return res.status(400).json({ error: 'Already fully refunded' });
+  if (!pay) return res.status(404).json({ error: 'Payment not found' });
+  if (!pay.razorpay_payment_id) return res.status(400).json({ error: 'No Razorpay payment id — nothing was captured' });
+  if (pay.status === 'refunded') return res.status(400).json({ error: 'Already fully refunded' });
 
   const alreadyRefunded = Number(pay.amount_refunded || 0);
-  const refundable      = Number(pay.total_amount || 0) - alreadyRefunded;
-  const amountRupees    = amount != null ? Number(amount) : refundable;
+  const refundable = Number(pay.total_amount || 0) - alreadyRefunded;
+  const amountRupees = amount != null ? Number(amount) : refundable;
 
-  if (!(amountRupees > 0))            return res.status(400).json({ error: 'Refund amount must be positive' });
+  if (!(amountRupees > 0)) return res.status(400).json({ error: 'Refund amount must be positive' });
   if (amountRupees > refundable + 0.01)
     return res.status(400).json({ error: `Only ₹${refundable.toFixed(2)} remains refundable` });
 
@@ -502,8 +506,8 @@ async function handleRefund(req, res) {
       method: 'POST',
       body: JSON.stringify({
         amount: Math.round(amountRupees * 100),          // Razorpay works in paise
-        speed:  speed === 'optimum' ? 'optimum' : 'normal',
-        notes:  { reason: reason || 'Refund issued by FIP admin', item: pay.item_name || '' },
+        speed: speed === 'optimum' ? 'optimum' : 'normal',
+        notes: { reason: reason || 'Refund issued by FIP admin', item: pay.item_name || '' },
       }),
     });
 
@@ -547,9 +551,9 @@ async function handleReconcile(req, res) {
   const auth = await requireAdmin(req);
   if (!auth.ok) return res.status(403).json({ error: auth.error });
 
-  const days   = Math.min(Number(req.body?.days || 7), 90);
+  const days = Math.min(Number(req.body?.days || 7), 90);
   const dryRun = req.body?.dryRun !== false;   // safe by default
-  const since  = new Date(Date.now() - days * 864e5).toISOString();
+  const since = new Date(Date.now() - days * 864e5).toISOString();
 
   const { data: rows } = await supabaseAdmin
     .from('payments')
@@ -588,13 +592,17 @@ async function handleReconcile(req, res) {
       // Razorpay has no captured payment, but we think it is paid.
       if (!captured) {
         if (row.status === 'paid') {
-          changes.push({ payment_id: row.id, order: row.razorpay_order_id,
-                         from: row.status, to: 'failed',
-                         issue: 'DB says paid, Razorpay has no captured payment' });
+          changes.push({
+            payment_id: row.id, order: row.razorpay_order_id,
+            from: row.status, to: 'failed',
+            issue: 'DB says paid, Razorpay has no captured payment'
+          });
           if (!dryRun) {
             await supabaseAdmin.from('payments')
-              .update({ status: 'failed', last_synced_at: new Date().toISOString(),
-                        sync_note: 'Reconciler: no captured payment at Razorpay' })
+              .update({
+                status: 'failed', last_synced_at: new Date().toISOString(),
+                sync_note: 'Reconciler: no captured payment at Razorpay'
+              })
               .eq('id', row.id);
           }
         }
@@ -608,24 +616,26 @@ async function handleReconcile(req, res) {
       // aggregate, not the individual refund's own lifecycle status) — that's
       // fine, refund_status='full' already means Razorpay itself has finalized
       // the refund on its side, independent of how long the bank transfer takes.
-      const refundedRupees  = (captured.amount_refunded || 0) / 100;
+      const refundedRupees = (captured.amount_refunded || 0) / 100;
       const rzpRefundStatus = captured.refund_status || null;    // null | 'partial' | 'full'
       const truth = rzpRefundStatus === 'full' ? 'refunded'
-                  : rzpRefundStatus === 'partial' ? 'partially_refunded'
-                  : 'paid';
+        : rzpRefundStatus === 'partial' ? 'partially_refunded'
+          : 'paid';
 
-      const statusDrift       = row.status !== truth
-                                 && !(truth === 'refunded' && row.status === 'refund_processing')
-                                 && !(truth === 'partially_refunded' && row.status === 'partial_refund_processing');
+      const statusDrift = row.status !== truth
+        && !(truth === 'refunded' && row.status === 'refund_processing')
+        && !(truth === 'partially_refunded' && row.status === 'partial_refund_processing');
       const refundStatusDrift = (row.refund_status || null) !== rzpRefundStatus;
-      const amountDrift       = Math.abs(Number(row.amount_refunded || 0) - refundedRupees) > 0.01;
+      const amountDrift = Math.abs(Number(row.amount_refunded || 0) - refundedRupees) > 0.01;
 
       if (statusDrift || refundStatusDrift || amountDrift) {
-        changes.push({ payment_id: row.id, order: row.razorpay_order_id,
-                       from: row.status, to: truth,
-                       issue: statusDrift ? 'status differs from Razorpay'
-                              : refundStatusDrift ? 'refund_status differs from Razorpay'
-                              : 'refund amount differs' });
+        changes.push({
+          payment_id: row.id, order: row.razorpay_order_id,
+          from: row.status, to: truth,
+          issue: statusDrift ? 'status differs from Razorpay'
+            : refundStatusDrift ? 'refund_status differs from Razorpay'
+              : 'refund amount differs'
+        });
         if (!dryRun) {
           await supabaseAdmin.from('payments').update({
             status: truth,
@@ -652,8 +662,10 @@ async function handleReconcile(req, res) {
             // The reconciler found a refund the webhook never told us about —
             // this is exactly the scenario in this conversation, so revoke
             // access here too rather than leaving it stuck active.
-            const patch = { status: 'cancelled', revoked_at: new Date().toISOString(),
-                             revoke_reason: 'Reconciler: refund found at Razorpay' };
+            const patch = {
+              status: 'cancelled', revoked_at: new Date().toISOString(),
+              revoke_reason: 'Reconciler: refund found at Razorpay'
+            };
             if (row.purchase_type === 'course')
               await supabaseAdmin.from('course_registrations').update(patch).eq('payment_id', row.id);
             if (row.purchase_type === 'event')
@@ -665,10 +677,12 @@ async function handleReconcile(req, res) {
               }).eq('id', row.user_id);
           }
 
-          await logSync({ payment_id: row.id, razorpay_order_id: row.razorpay_order_id,
-                          razorpay_payment_id: captured.id, source: 'reconcile',
-                          event: 'status.corrected', old_status: row.status, new_status: truth,
-                          detail: { refunded: refundedRupees, refund_status: rzpRefundStatus, by: auth.adminId } });
+          await logSync({
+            payment_id: row.id, razorpay_order_id: row.razorpay_order_id,
+            razorpay_payment_id: captured.id, source: 'reconcile',
+            event: 'status.corrected', old_status: row.status, new_status: truth,
+            detail: { refunded: refundedRupees, refund_status: rzpRefundStatus, by: auth.adminId }
+          });
         }
       }
     } catch (e) {
@@ -821,16 +835,16 @@ async function handleReconcile(req, res) {
         // Already active — nothing to heal here.
         if (prof.account_type === 'fip_member' && prof.membership_status === 'Active') continue;
 
-        const validFrom  = new Date(pay.created_at).toISOString().split('T')[0];
-        const validUntil = new Date(new Date(pay.created_at).getTime() + 365*24*60*60*1000).toISOString().split('T')[0];
-        const plan        = (pay.item_name || '').replace('FIP ', '').replace(' Membership', '');
+        const validFrom = new Date(pay.created_at).toISOString().split('T')[0];
+        const validUntil = new Date(new Date(pay.created_at).getTime() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        const plan = (pay.item_name || '').replace('FIP ', '').replace(' Membership', '');
 
         const { error: memErr } = await supabaseAdmin.from('profiles').update({
-          account_type:      'fip_member',
+          account_type: 'fip_member',
           membership_status: 'Active',
-          membership_plan:   plan,
-          membership_start:  validFrom,
-          membership_end:    validUntil,
+          membership_plan: plan,
+          membership_start: validFrom,
+          membership_end: validUntil,
         }).eq('id', resolvedUserId);
         if (memErr) { autoEnrollErrors.push({ payment_id: pay.id, error: memErr.message }); continue; }
 
@@ -939,14 +953,15 @@ export default async function handler(req, res) {
 
   // Admin sub-routes (see note above on the 12-function cap)
   const action = req.query?.action;
-  if (action === 'refund')            return handleRefund(req, res);
-  if (action === 'reconcile')         return handleReconcile(req, res);
+  if (action === 'refund') return handleRefund(req, res);
+  if (action === 'reconcile') return handleReconcile(req, res);
   if (action === 'admin-manual-enroll') return handleAdminManualEnroll(req, res);
 
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature, userId } = req.body;
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !userId) {
+    // userId is absent for guest event checkouts.
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return res.status(400).json({ error: 'Missing payment verification fields' });
     }
 
@@ -963,11 +978,13 @@ export default async function handler(req, res) {
     }
 
     // 2. Fetch payment row
-    const { data: payment, error: fetchError } = await supabaseAdmin
+    let lookup = supabaseAdmin
       .from('payments').select('*')
-      .eq('razorpay_order_id', razorpay_order_id)
-      .eq('user_id', userId)
-      .single();
+      .eq('razorpay_order_id', razorpay_order_id);
+    lookup = userId
+      ? lookup.eq('user_id', userId)
+      : lookup.is('user_id', null).eq('purchase_type', 'event');
+    const { data: payment, error: fetchError } = await lookup.single();
 
     if (fetchError || !payment) return res.status(404).json({ error: 'Payment record not found' });
 
@@ -980,11 +997,11 @@ export default async function handler(req, res) {
     const alreadyProcessed = payment.status === 'paid';
 
     // 3. Mark payment as paid
-    const validFrom  = new Date().toISOString().split('T')[0];
+    const validFrom = new Date().toISOString().split('T')[0];
     // Membership expires on March 31 (end of Indian financial year)
     function getMembershipExpiry() {
-      const now   = new Date();
-      const year  = now.getFullYear();
+      const now = new Date();
+      const year = now.getFullYear();
       const march31 = new Date(year, 2, 31); // month 2 = March
       return (now > march31)
         ? new Date(year + 1, 2, 31).toISOString().split('T')[0]
@@ -999,8 +1016,8 @@ export default async function handler(req, res) {
         .update({
           razorpay_payment_id,
           razorpay_signature,
-          status:      'paid',
-          valid_from:  payment.purchase_type === 'membership' ? validFrom  : null,
+          status: 'paid',
+          valid_from: payment.purchase_type === 'membership' ? validFrom : null,
           valid_until: payment.purchase_type === 'membership' ? validUntil : null,
         })
         .eq('id', payment.id)
@@ -1020,11 +1037,11 @@ export default async function handler(req, res) {
     if (payment.purchase_type === 'membership') {
       // ── Step 1: Always update core membership fields (critical) ──────────
       const { error: profileUpdateError } = await supabaseAdmin.from('profiles').update({
-        account_type:      'fip_member',
+        account_type: 'fip_member',
         membership_status: 'Active',
-        membership_plan:   payment.item_name.replace('FIP ', '').replace(' Membership', ''),
-        membership_start:  validFrom,
-        membership_end:    validUntil,
+        membership_plan: payment.item_name.replace('FIP ', '').replace(' Membership', ''),
+        membership_start: validFrom,
+        membership_end: validUntil,
       }).eq('id', userId);
 
       if (profileUpdateError) {
@@ -1087,9 +1104,9 @@ export default async function handler(req, res) {
       // Look up course. item_ref_id is normally a slug but Modals.jsx falls back
       // to the uuid (`course.slug || course.id`), so handle both, then fall back
       // to the item_name captured at order time.
-      const ref    = payment.item_ref_id || '';
+      const ref = payment.item_ref_id || '';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref);
-      const cols   = 'id, title, event_date, event_time, zoom_link, zoom_password, whatsapp_group_link, email_subject, email_body';
+      const cols = 'id, title, event_date, event_time, zoom_link, zoom_password, whatsapp_group_link, email_subject, email_body';
 
       let course = null;
       if (ref) {
@@ -1119,10 +1136,10 @@ export default async function handler(req, res) {
       // never written even though the payment succeeded. Using a plain insert here,
       // guarded by a pre-check so retries/duplicate webhooks don't create dup rows.
       // Prefer the form data captured at order time, fall back to the profile.
-      const rsvpMeta  = payment.metadata?.rsvp || {};
-      const gstMeta   = payment.metadata?.gst  || {};
-      const regEmail  = rsvpMeta.email     || payer?.email     || null;
-      const regName   = rsvpMeta.full_name || payer?.full_name || null;
+      const rsvpMeta = payment.metadata?.rsvp || {};
+      const gstMeta = payment.metadata?.gst || {};
+      const regEmail = rsvpMeta.email || payer?.email || null;
+      const regName = rsvpMeta.full_name || payer?.full_name || null;
 
       let regError = null;
       let didInsert = false;
@@ -1145,18 +1162,18 @@ export default async function handler(req, res) {
           const { error } = await supabaseAdmin
             .from('course_registrations')
             .insert({
-              user_id:    userId,
-              course_id:  course.id,
+              user_id: userId,
+              course_id: course.id,
               course_title: course.title || payment.item_name,
-              full_name:  regName || regEmail,
-              email:      regEmail,
-              phone:      rsvpMeta.phone      || payer?.phone      || null,
+              full_name: regName || regEmail,
+              email: regEmail,
+              phone: rsvpMeta.phone || payer?.phone || null,
               profession: rsvpMeta.profession || payer?.profession || null,
-              gst_number:       gstMeta.gst_number       || null,
+              gst_number: gstMeta.gst_number || null,
               gst_company_name: gstMeta.gst_company_name || null,
-              gst_address:      gstMeta.gst_address      || null,
-              status:     'registered',
-              zoom_link:  course.zoom_link || null,
+              gst_address: gstMeta.gst_address || null,
+              status: 'registered',
+              zoom_link: course.zoom_link || null,
               payment_id: payment.id,   // lets a later refund revoke exactly this row
             });
           regError = error;
@@ -1178,17 +1195,17 @@ export default async function handler(req, res) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              name:               regName || regEmail,
-              email:              regEmail,
-              courseTitle:        course.title,
-              eventDate:          course.event_date,
-              eventTime:          course.event_time,
-              zoomLink:           course.zoom_link,
-              zoomPassword:       course.zoom_password,
-              whatsappGroupLink:  course.whatsapp_group_link,
+              name: regName || regEmail,
+              email: regEmail,
+              courseTitle: course.title,
+              eventDate: course.event_date,
+              eventTime: course.event_time,
+              zoomLink: course.zoom_link,
+              zoomPassword: course.zoom_password,
+              whatsappGroupLink: course.whatsapp_group_link,
               invoiceNumber,
-              customSubject:      course.email_subject || null,
-              customBody:         course.email_body    || null,
+              customSubject: course.email_subject || null,
+              customBody: course.email_body || null,
             }),
           });
         } catch (e) { console.warn('Course confirmation email failed:', e.message); }
@@ -1204,13 +1221,14 @@ export default async function handler(req, res) {
       const rsvp = payment.metadata?.rsvp || {};
       const eventId = rsvp.event_id || payment.item_ref_id || null;
 
-      const { data: payer } = await supabaseAdmin
-        .from('profiles')
-        .select('full_name, email, phone')
-        .eq('id', userId).maybeSingle();
+      const { data: payer } = userId
+        ? await supabaseAdmin.from('profiles')
+          .select('full_name, email, phone')
+          .eq('id', userId).maybeSingle()
+        : { data: null };
 
-      const regEmail = rsvp.email     || payer?.email     || null;
-      const regName  = rsvp.full_name || payer?.full_name || null;
+      const regEmail = rsvp.email || payer?.email || null;
+      const regName = rsvp.full_name || payer?.full_name || null;
 
       let evError = null;
       let evDidInsert = false;
@@ -1230,21 +1248,23 @@ export default async function handler(req, res) {
 
         if (!existingRsvp) {
           const { error } = await supabaseAdmin.from('event_rsvps').insert({
-            event_id:           eventId,
-            event_name:         rsvp.event_name || payment.item_name,
-            user_id:            userId || null,
-            full_name:          regName || regEmail,
-            email:              regEmail,
-            phone:              rsvp.phone       || payer?.phone || null,
-            designation:        rsvp.designation || null,
-            organisation:       rsvp.organisation || null,
-            gst_number:         rsvp.gst_number       || null,
-            gst_company_name:   rsvp.gst_company_name || null,
-            gst_address:        rsvp.gst_address      || null,
-            status:             'confirmed',
-            payment_id:         payment.id,
+            event_id: eventId,
+            event_name: rsvp.event_name || payment.item_name,
+            user_id: userId || null,
+            full_name: regName || regEmail,
+            email: regEmail,
+            phone: rsvp.phone || payer?.phone || null,
+            profession: rsvp.profession || null,
+            icai_membership_no: rsvp.icai_membership_no || null,
+            designation: rsvp.designation || null,
+            organisation: rsvp.organisation || null,
+            gst_number: rsvp.gst_number || null,
+            gst_company_name: rsvp.gst_company_name || null,
+            gst_address: rsvp.gst_address || null,
+            status: 'confirmed',
+            payment_id: payment.id,
           });
-          evError     = error;
+          evError = error;
           evDidInsert = !error;
           if (!error) console.log('verify-payment: enrolled', regEmail, 'in event', eventId);
           else console.error('verify-payment: event_rsvps insert error:', error.message);
@@ -1267,28 +1287,31 @@ export default async function handler(req, res) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              name:              regName || regEmail,
-              email:             regEmail,
-              eventTitle:        ev?.title || payment.item_name,
-              eventDate:         ev?.event_date,
-              eventTime:         ev?.event_time,
-              eventLocation:     ev?.location,
-              eventType:         ev?.event_type,
-              isPaid:            true,
-              amount:            payment.total_amount,
-              transactionId:     razorpay_payment_id,
+              name: regName || regEmail,
+              email: regEmail,
+              eventTitle: ev?.title || payment.item_name,
+              eventDate: ev?.event_date,
+              eventTime: ev?.event_time,
+              eventLocation: ev?.location,
+              eventType: ev?.event_type,
+              isPaid: true,
+              amount: payment.total_amount,
+              transactionId: razorpay_payment_id,
               invoiceNumber,
               eventId,
-              zoomLink:          ev?.zoom_link,
+              zoomLink: ev?.zoom_link,
               whatsappGroupLink: ev?.whatsapp_group_link,
-              gstNumber:         rsvp.gst_number       || null,
-              gstCompanyName:    rsvp.gst_company_name || null,
-              gstAddress:        rsvp.gst_address      || null,
+              gstNumber: rsvp.gst_number || null,
+              gstCompanyName: rsvp.gst_company_name || null,
+              gstAddress: rsvp.gst_address || null,
             }),
           });
         } catch (e) { console.warn('Event confirmation email failed:', e.message); }
       }
     }
+
+    // Guests have no profile — enrollment and the confirmation email are done.
+    if (!userId) return res.status(200).json({ verified: true, payment: updatedPayment });
 
     // 5. Fetch user profile for email
     const { data: profile } = await supabaseAdmin
@@ -1320,8 +1343,8 @@ export default async function handler(req, res) {
         .from('coupons')
         .update({ used_count: (payment.used_count || 0) + 1 })
         .eq('id', payment.coupon_id)
-        .then(() => {})
-        .catch(() => {});
+        .then(() => { })
+        .catch(() => { });
     }
 
     return res.status(200).json({ verified: true, payment: updatedPayment });
